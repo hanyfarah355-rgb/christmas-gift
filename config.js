@@ -1,5 +1,4 @@
-// الصق هنا بيانات مشروعك من Supabase: Project Settings → API
 window.GIFT_CONFIG = {
-  SUPABASE_URL: "",       // مثال: https://abcdxyz.supabase.co
-  SUPABASE_ANON_KEY: ""   // الـ anon public key (مش الـ service_role!)
+  SUPABASE_URL: "https://vwsvtiercsngovafagsq.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3c3Z0aWVyY3NuZ292YWZhZ3NxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMDYyNTksImV4cCI6MjExMjY4MjI1OX0.N7Tk6m4lnCirmgOhSvFKprkgiT8d3tQfjMfOzYctlLk"
 };
