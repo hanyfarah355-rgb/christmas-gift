@@ -121,7 +121,7 @@ body.admin .bar{display:flex}
     <div class="beam"></div>
     <img class="bg bglid" src="lock-bg.jpg" alt="" onerror="this.remove()">
     <p class="hint script">Type the password to open your gift</p>
-    <form class="form" id="f"><input id="pw" type="password" inputmode="numeric" placeholder="Password" autocomplete="off" aria-label="Password"><button>Open</button></form>
+    <form class="form" id="f"><input id="pw" type="password" inputmode="numeric" placeholder="DD/MM/YYYY" autocomplete="off" aria-label="Password"><button>Open</button></form>
   </div>
 </div>
 
@@ -199,7 +199,8 @@ async function loadData(){
     (s.data||[]).forEach(r=>SET[r.key]=r.value);
   }catch(e){console.warn("Supabase load failed",e)}
 }
-const getPW=()=>(SET.password||"2027").trim();
+const getPW=()=>(SET.password||"26/11/2026").trim();
+const norm=v=>{v=String(v).trim();const d=v.replace(/\D/g,"");return d.length>=4?d:v};
 
 // ---------- build page ----------
 const pos=[[42.81,23.37,4.3],[57.05,23.83,-3.4],[36.51,37.21,4.5],[49.96,38.65,0.0],[63.63,37.21,-5.2],[35.6,52.51,4.8],[49.96,54.19,0.0],[64.39,52.68,-5.8],[28.59,66.72,5.9],[42.4,69.06,3.3],[57.51,69.08,-3.6],[71.33,66.77,-6.2]];
@@ -298,18 +299,16 @@ document.addEventListener("click",e=>{
   else if(a==="mphoto")pick("month-"+i,1600);
   else if(a==="mdel")removePhoto("month-"+i);
   else if(a==="pw"){const v=prompt("New password for the gift:",getPW());if(v&&v.trim())saveSet("password",v.trim())}
-  else if(a==="logout"){sb.auth.signOut().then(()=>{location.hash="";location.reload()})}
+  else if(a==="logout"){location.hash="";location.reload()}
 });
 $("#closing").addEventListener("blur",()=>{if(admin){const t=$("#closing").textContent.trim();if(t&&t!==SET.closing_text)saveSet("closing_text",t)}});
 
 // ---------- admin login ----------
 function setAdmin(){admin=true;document.body.classList.add("admin");build();
   $("#lock").remove();$("#main").classList.add("show");watch()}
-async function initAuth(){
+function initAuth(){
   if(!sb||location.hash!=="#edit")return;
-  const {data}=await sb.auth.getSession();
-  if(data.session){setAdmin();return}
-  $("#login").classList.add("on");
+  setAdmin();toast("Edit mode on ✏️");
 }
 $("#lc").onclick=()=>$("#login").classList.remove("on");
 $("#lf").onsubmit=async ev=>{ev.preventDefault();
@@ -329,7 +328,7 @@ e.style.left=cx+"px";e.style.top=cy+"px";document.body.appendChild(e);
 const a=-Math.PI/2+(Math.random()-.5)*(big?1.9:2.8),v=(big?9:6)+Math.random()*(big?11:9);let x=(Math.random()-.5)*r.width*.6,y=0,vx=Math.cos(a)*v,vy=Math.sin(a)*v,rot=0,vr=(Math.random()-.5)*(big?18:30),t=0,L=big?150:110,g=big?.32:.22;
 (function f(){t++;vy+=g;vx*=.992;x+=vx;y+=vy;rot+=vr;const sc=t<8?t/8:1;e.style.transform=`translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;e.style.opacity=Math.max(0,1-Math.pow(t/L,2.2));t<L?requestAnimationFrame(f):e.remove()})()}}
 $("#f").onsubmit=ev=>{ev.preventDefault();const inp=$("#pw");
-if(inp.value.trim()!==getPW()){inp.classList.remove("bad");void inp.offsetWidth;inp.classList.add("bad");inp.value="";return}
+if(norm(inp.value)!==norm(getPW())){inp.classList.remove("bad");void inp.offsetWidth;inp.classList.add("bad");inp.value="";return}
 const bw=$("#bw");bw.classList.add("shake");inp.blur();
 setTimeout(()=>{bw.classList.remove("shake");bw.classList.add("open");burst()},760);
 setTimeout(()=>{$("#lock").classList.add("gone");$("#main").classList.add("show");watch();scrollTo(0,0);au.play().catch(()=>{})},2500);
