@@ -107,6 +107,8 @@ body.admin .bar{display:flex}
 .dlg.on{display:flex}
 .dlg form{background:var(--cream);border:3px solid var(--gold);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;width:min(92vw,340px);color:var(--ink);font-family:'Playfair Display',serif}
 .dlg input{padding:11px 14px;border-radius:10px;border:1px solid #b99b5c;font:16px sans-serif}
+.dlg .box{background:var(--cream);border:3px solid var(--gold);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px;width:min(92vw,340px);color:var(--ink)}
+.dlg button.del{background:#f2d4d4;border-color:#c66}
 .dlg h4{font:700 22px 'Dancing Script',cursive;color:#6b1226;text-align:center}
 .dlg .row{display:flex;gap:8px;justify-content:center}
 #cardwrap{position:relative}
@@ -170,6 +172,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <div class="row"><button>Log in</button><button type="button" id="lc">Cancel</button></div>
 </form></div>
 
+<div class="dlg" id="sheet"><div class="box">
+  <h4 id="sh-t"></h4>
+  <div class="row"><button id="sh-c">📷 Change photo</button><button id="sh-d" class="del">🗑 Remove</button></div>
+  <div class="row"><button id="sh-x">Cancel</button></div>
+</div></div>
 <input type="file" id="file" hidden>
 <div class="toast" id="toast"></div>
 
@@ -214,7 +221,7 @@ function build(){
   $("#tree").querySelectorAll(".pol").forEach(e=>e.remove());
   pos.forEach((p,i)=>{const b=document.createElement("button");b.className="pol";b.style.cssText=`left:${p[0]}%;top:${p[1]}%;--r:${p[2]}deg`;b.setAttribute("aria-label",MONTHS[i]);
     b.appendChild(img("tree-"+i,MONTHS[i],i,`tree-${i+1}.jpg`,MONTHS[i],true));
-    b.onclick=()=>{if(admin)pick("tree-"+i,640);else document.getElementById("m"+i).scrollIntoView({behavior:"smooth",block:"center"})};
+    b.onclick=()=>{if(admin)openSheet(i);else document.getElementById("m"+i).scrollIntoView({behavior:"smooth",block:"center"})};
     $("#tree").appendChild(b)});
   const tl=$("#tl");tl.innerHTML="";
   MONTHS.forEach((m,i)=>{const d=document.createElement("div");d.className="m rv in";d.id="m"+i;
@@ -263,6 +270,12 @@ async function saveSet(key,value){
   if(error){toast("Save failed: "+error.message,4000);return}
   SET[key]=value;cache();toast("Saved ✓");
 }
+let sheetI=0;
+function openSheet(i){sheetI=i;$("#sh-t").textContent=MONTHS[i]+(PHOTOS["tree-"+i]?"":" (no photo yet)");$("#sh-d").style.display=PHOTOS["tree-"+i]?"":"none";$("#sheet").classList.add("on")}
+$("#sh-x").onclick=()=>$("#sheet").classList.remove("on");
+$("#sheet").onclick=e=>{if(e.target.id==="sheet")$("#sheet").classList.remove("on")};
+$("#sh-c").onclick=()=>{$("#sheet").classList.remove("on");pick("tree-"+sheetI,640)};
+$("#sh-d").onclick=()=>{$("#sheet").classList.remove("on");removePhoto("tree-"+sheetI)};
 function audioType(f){const e=(f.name.split(".").pop()||"").toLowerCase();const M={mp3:["mp3","audio/mpeg"],mpeg:["mp3","audio/mpeg"],mpg:["mp3","audio/mpeg"],mpga:["mp3","audio/mpeg"],m4a:["m4a","audio/mp4"],mp4:["m4a","audio/mp4"],aac:["aac","audio/aac"],wav:["wav","audio/wav"],ogg:["ogg","audio/ogg"],oga:["ogg","audio/ogg"],opus:["ogg","audio/ogg"],flac:["flac","audio/flac"],webm:["webm","audio/webm"]};return M[e]||["mp3",(f.type&&f.type.startsWith("audio/"))?f.type:"audio/mpeg"]}
 let pending=null;
 function pick(kind,max){pending={kind,max};const f=$("#file");f.accept=kind==="song"?"audio/*":"image/*";f.value="";f.click()}
