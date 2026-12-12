@@ -49,7 +49,18 @@ background:radial-gradient(circle at 20% 25%,var(--pine) 0 5px,transparent 6px),
 #lock.gone{opacity:0;transform:scale(1.2);pointer-events:none}
 .stage{position:relative;height:100dvh;aspect-ratio:756/1289;max-width:100vw;max-height:calc(100vw*1289/756)}
 .stage .bg{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(180deg,transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(180deg,transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
-.stage.shake{animation:sh .6s}.stage.open .bg{transition:transform 1.4s ease-in,opacity 1.4s;transform:scale(1.15);opacity:.0}
+.bgbody{clip-path:polygon(0 42.6%,100% 43.7%,100% 100%,0 100%)}
+.bglid{clip-path:polygon(0 0,100% 0,100% 43.9%,0 42.8%);z-index:3;transition:transform 1.1s cubic-bezier(.15,.7,.3,1),opacity 1s ease-in .15s;will-change:transform}
+.beam{position:absolute;left:6%;width:88%;top:30%;height:20%;z-index:2;opacity:0;background:radial-gradient(ellipse 50% 70% at 50% 100%,rgba(255,236,170,.95),rgba(255,200,90,.45) 45%,transparent 72%);filter:blur(6px);transition:opacity .5s;pointer-events:none}
+.stage.shake{animation:wob .75s ease-in}
+@keyframes wob{0%{transform:none}12%{transform:rotate(-1.2deg) translateX(-4px)}24%{transform:rotate(1.6deg) translateX(5px)}36%{transform:rotate(-2.2deg) translateX(-7px)}48%{transform:rotate(2.6deg) translateX(8px)}60%{transform:rotate(-3deg) translateX(-9px) scale(1.01)}72%{transform:rotate(3deg) translateX(9px) scale(1.02)}86%{transform:scale(.96,1.04) translateY(6px)}100%{transform:scale(1.04,.96)}}
+.stage.open{transform:scale(1.02)}
+.stage.open .bglid{transform:translateY(-38%) rotate(-12deg) scale(1.08);opacity:0}
+.stage.open .beam{opacity:1;animation:bm 1.4s ease-out forwards}
+@keyframes bm{0%{transform:scaleY(.4)}35%{transform:scaleY(1.5);opacity:1}100%{transform:scaleY(2.2) translateY(-20px);opacity:0}}
+.stage.open .form{opacity:0;transition:opacity .3s}
+.flash{position:fixed;left:50%;top:44%;width:30px;height:30px;margin:-15px;border-radius:50%;z-index:59;pointer-events:none;background:radial-gradient(circle,#fff6d0,rgba(255,210,110,.8) 40%,transparent 70%);animation:fl 1s ease-out forwards}
+@keyframes fl{to{transform:scale(34);opacity:0}}
 .form{position:absolute;inset:0;z-index:4}
 .form input{position:absolute;left:41.8%;top:53.7%;width:35.6%;height:6.8%;padding:0 10px;border-radius:99px;border:2px solid #d9bd7e;background:#fffaf0;text-align:center;font:600 clamp(16px,2.6dvh,24px) 'Playfair Display',serif;letter-spacing:.3em;color:var(--ink);box-shadow:0 0 16px rgba(212,180,117,.9);outline:none}
 .form input::placeholder{letter-spacing:0;font-size:16px;color:#8a7a6a}
@@ -77,6 +88,7 @@ section{margin-bottom:70px}
 .pol:hover,.pol:focus-visible{transform:translate(-50%,-50%) rotate(0) scale(2.6);z-index:9;box-shadow:0 10px 24px rgba(0,0,0,.65)}
 .glow{position:absolute;bottom:8%;font-size:20px;animation:tw 2s infinite}
 .card{position:relative;padding:46px 7% 7%;background:repeating-linear-gradient(90deg,#a5121f 0 16px,var(--cream) 16px 32px);border-radius:4px;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.cardimg{display:block;width:100%;height:auto;border-radius:3px;box-shadow:0 14px 34px rgba(0,0,0,.55)}
 .cin{position:relative;border:9px solid transparent;padding:66px 14px 130px;text-align:center;background:linear-gradient(var(--cream),var(--cream)) padding-box,radial-gradient(circle at 9px 9px,transparent 0 5.5px,var(--cream) 6px) border-box 0 0/18px 18px}
 .cf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}.card.img{background:none;box-shadow:none;padding:6% 9%}.card.img .cin{background:none;border:0;outline:0;padding:110px 8px 140px}.card.img .cbow,.card.img .deco{display:none}
 -webkit-mask:radial-gradient(circle 9px at 9px 9px,#0000 98%,#000) -9px -9px/18px 18px;mask:radial-gradient(circle 9px at 9px 9px,#0000 98%,#000) -9px -9px/18px 18px;
@@ -119,7 +131,9 @@ background:radial-gradient(circle at 9px 9px,transparent 4px,var(--cream) 4.5px)
 
 <div id="lock">
   <div class="stage" id="bw">
-    <img class="bg" src="lock-bg.jpg" alt="A wrapped Christmas gift" onerror="this.parentNode.classList.add('nobg');this.remove()">
+    <img class="bg bgbody" src="lock-bg.jpg" alt="A wrapped Christmas gift" onerror="this.parentNode.classList.add('nobg');this.remove()">
+    <div class="beam"></div>
+    <img class="bg bglid" src="lock-bg.jpg" alt="" onerror="this.remove()">
     <p class="hint script">Type the password to open your gift</p>
     <form class="form" id="f"><input id="pw" type="password" inputmode="numeric" placeholder="Password" autocomplete="off" aria-label="Password"><button>Open</button></form>
   </div>
@@ -141,15 +155,7 @@ background:radial-gradient(circle at 9px 9px,transparent 4px,var(--cream) 4.5px)
     <span class="glow fb" style="left:18%;bottom:3%;animation:none;font-size:30px">🎁</span><span class="glow fb" style="left:70%;bottom:3%;animation:none;font-size:30px">🎁</span><span class="glow fb" style="left:44%;bottom:1%;animation:none;font-size:26px">🎁</span>
   </div></section>
 
-  <section><div class="card rv">
-    <img class="cf" src="card-frame.png" alt="" onerror="this.remove()" onload="this.parentNode.classList.add('img')">
-    <div class="cbow" data-bow></div>
-    <div class="cin">
-      <h2 contenteditable="true">Happy New Year</h2>
-      <p contenteditable="true">A year passed filled with all our little moments, our laughter, our ups and downs, and every memory we made together. Every picture holds a story I love, and having you by my side was the best part of my days. I hope we keep making memories, loving each other more, and choosing each other every single year. No matter how many years pass, I hope it's always you and me.</p>
-      <span class="deco" style="left:12px">🎅</span><span class="deco" style="right:12px">🎁</span>
-    </div>
-  </div></section>
+  <section><img class="cardimg rv" src="card.jpg" alt="Happy New Year — a year passed filled with all our little moments, our laughter, our ups and downs, and every memory we made together."></section>
 
   <section class="vin rv">
     <h2 class="script" style="font-size:clamp(40px,11vw,56px)">Play our song</h2>
@@ -198,15 +204,19 @@ disc.onclick=()=>{if(au.paused){au.play().then(()=>{disc.classList.add("spin");$
 
 // unlock
 const EM=["🔔","⭐","🍬","💂","🎄","🎅","🔮","✨","🎀","🍒"];
-function burst(){const r=$("#bw").getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.36;
-for(let i=0;i<46;i++){const e=document.createElement("div");e.className="pop";e.textContent=EM[i%EM.length];e.style.left=cx+"px";e.style.top=cy+"px";document.body.appendChild(e);
-const a=-Math.PI/2+(Math.random()-.5)*2.2,v=7+Math.random()*9;let x=0,y=0,vx=Math.cos(a)*v,vy=Math.sin(a)*v,rot=0,vr=(Math.random()-.5)*20,t=0;
-(function f(){t++;vy+=.38;x+=vx;y+=vy;rot+=vr;e.style.transform=`translate(${x}px,${y}px) rotate(${rot}deg)`;e.style.opacity=Math.max(0,1-t/110);t<110?requestAnimationFrame(f):e.remove()})()}}
+function burst(){const r=$("#bw").getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.43;
+const fl=document.createElement("div");fl.className="flash";fl.style.top=cy+"px";document.body.appendChild(fl);setTimeout(()=>fl.remove(),1100);
+const SP=["✦","✦","●","✧"],COL=["#ffd36a","#fff3c4","#e8a33a","#ff9aa6"];
+for(let i=0;i<78;i++){const big=i<40,e=document.createElement("div");e.className="pop";
+if(big){e.textContent=EM[i%EM.length];e.style.fontSize=(26+Math.random()*16)+"px"}else{e.textContent=SP[i%4];e.style.color=COL[i%4];e.style.fontSize=(10+Math.random()*12)+"px";e.style.textShadow="0 0 8px #ffcf6a"}
+e.style.left=cx+"px";e.style.top=cy+"px";document.body.appendChild(e);
+const a=-Math.PI/2+(Math.random()-.5)*(big?1.9:2.8),v=(big?9:6)+Math.random()*(big?11:9);let x=(Math.random()-.5)*r.width*.6,y=0,vx=Math.cos(a)*v,vy=Math.sin(a)*v,rot=0,vr=(Math.random()-.5)*(big?18:30),t=0,L=big?150:110,g=big?.32:.22;
+(function f(){t++;vy+=g;vx*=.992;x+=vx;y+=vy;rot+=vr;const sc=t<8?t/8:1;e.style.transform=`translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;e.style.opacity=Math.max(0,1-Math.pow(t/L,2.2));t<L?requestAnimationFrame(f):e.remove()})()}}
 $("#f").onsubmit=ev=>{ev.preventDefault();const inp=$("#pw");
 if(inp.value.trim()!==PW){inp.classList.remove("bad");void inp.offsetWidth;inp.classList.add("bad");inp.value="";return}
 const bw=$("#bw");bw.classList.add("shake");inp.blur();
-setTimeout(()=>{bw.classList.add("open");burst()},650);
-setTimeout(()=>{$("#lock").classList.add("gone");$("#main").classList.add("show");watch();scrollTo(0,0)},2300);
+setTimeout(()=>{bw.classList.remove("shake");bw.classList.add("open");burst()},760);
+setTimeout(()=>{$("#lock").classList.add("gone");$("#main").classList.add("show");watch();scrollTo(0,0)},2500);
 setTimeout(()=>$("#lock").remove(),3500)};
 </script>
 </body>
