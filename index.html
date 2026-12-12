@@ -53,6 +53,11 @@ background:radial-gradient(circle at 20% 25%,var(--pine) 0 5px,transparent 6px),
 .form{position:absolute;inset:0;z-index:4}
 .form input{position:absolute;left:41.8%;top:53.7%;width:35.6%;height:6.8%;padding:0 10px;border-radius:99px;border:2px solid #d9bd7e;background:#fffaf0;text-align:center;font:600 clamp(16px,2.6dvh,24px) 'Playfair Display',serif;letter-spacing:.3em;color:var(--ink);box-shadow:0 0 16px rgba(212,180,117,.9);outline:none}
 .form input::placeholder{letter-spacing:0;font-size:16px;color:#8a7a6a}
+.hint{display:none}
+.stage.nobg{aspect-ratio:auto;width:100%;max-height:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.nobg .hint{display:block;font-size:clamp(26px,6vw,40px);text-align:center;padding:0 16px}
+.nobg .form{position:static;display:flex;flex-direction:column;align-items:center;gap:12px}
+.nobg .form input,.nobg .form button{position:static;width:240px;height:50px}
 @keyframes sh{20%{transform:rotate(-4deg)}40%{transform:rotate(4deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(3deg)}}
 
 
@@ -114,7 +119,8 @@ background:radial-gradient(circle at 9px 9px,transparent 4px,var(--cream) 4.5px)
 
 <div id="lock">
   <div class="stage" id="bw">
-    <img class="bg" src="assets/lock-bg.jpg" alt="A wrapped Christmas gift" onerror="this.remove()">
+    <img class="bg" src="assets/lock-bg.jpg" alt="A wrapped Christmas gift" onerror="this.parentNode.classList.add('nobg');this.remove()">
+    <p class="hint script">Type the password to open your gift</p>
     <form class="form" id="f"><input id="pw" type="password" inputmode="numeric" placeholder="Password" autocomplete="off" aria-label="Password"><button>Open</button></form>
   </div>
 </div>
