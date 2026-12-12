@@ -110,6 +110,8 @@ body.admin .bar{display:flex}
 .dlg .row{display:flex;gap:8px;justify-content:center}
 #cardwrap{position:relative}
 #cardwrap .eb{position:absolute;top:10px;right:10px;z-index:3}
+#editfab{display:none;position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:160;border:2px solid #e9d29a;background:linear-gradient(#ecd49a,#d4b475);color:#3B0D11;border-radius:99px;padding:9px 16px;font:700 15px 'Playfair Display',serif;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+main.show~#editfab{display:block}
 </style>
 </head>
 <body>
@@ -153,9 +155,10 @@ body.admin .bar{display:flex}
   <section class="rv"><div class="patch"><span class="rb" data-bow></span><p id="closing">The sweetest 365 days, and the sweetest person in every single one of them is you.</p></div></section>
 </main>
 
+<button id="editfab">✏️ Edit</button>
 <div class="bar" id="bar">
   <button data-act="pw">🔑 Password</button>
-  <button data-act="logout">🚪 Exit edit mode</button>
+  <button data-act="logout">✓ Done editing</button>
 </div>
 
 <div class="dlg" id="login"><form id="lf">
@@ -299,12 +302,14 @@ document.addEventListener("click",e=>{
   else if(a==="mphoto")pick("month-"+i,1600);
   else if(a==="mdel")removePhoto("month-"+i);
   else if(a==="pw"){const v=prompt("New password for the gift:",getPW());if(v&&v.trim())saveSet("password",v.trim())}
-  else if(a==="logout"){location.hash="";location.reload()}
+  else if(a==="logout")toggleEdit(false)
 });
 $("#closing").addEventListener("blur",()=>{if(admin){const t=$("#closing").textContent.trim();if(t&&t!==SET.closing_text)saveSet("closing_text",t)}});
 
 // ---------- admin login ----------
-function setAdmin(){admin=true;document.body.classList.add("admin");build();
+function toggleEdit(on){if(needSb())return;admin=on;document.body.classList.toggle("admin",on);$("#editfab").textContent=on?"✓ Done":"✏️ Edit";build();if(on)toast("Edit mode on ✏️")}
+$("#editfab").onclick=()=>toggleEdit(!admin);
+function setAdmin(){admin=true;document.body.classList.add("admin");$("#editfab").textContent="✓ Done";build();
   $("#lock").remove();$("#main").classList.add("show");watch()}
 function initAuth(){
   if(!sb||location.hash!=="#edit")return;
