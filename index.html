@@ -316,7 +316,8 @@ const norm=v=>{v=String(v).trim();const d=v.replace(/\D/g,"");return d.length>=4
 
 // ---------- slides ----------
 const fmt=t=>{if(!isFinite(t))return"0:00";t=Math.floor(t);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
-function slotsFor(i){const a=["month-"+i];for(let k=1;k<=5;k++)if(PHOTOS[`month-${i}-${k}`])a.push(`month-${i}-${k}`);if(PHOTOS[`month-${i}-v`])a.push(`month-${i}-v`);return a}
+const PSUF=["","-1","-2","-3","-4","-5"];
+function slotsFor(i){const a=[];PSUF.forEach(k=>{if(PHOTOS["month-"+i+k])a.push("month-"+i+k)});if(PHOTOS[`month-${i}-v`])a.push(`month-${i}-v`);if(!a.length)a.push("month-"+i);return a}
 function swipe(el,cb){let x0=null,y0=0;el.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY});
   el.addEventListener("pointerup",e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){el._sw=Date.now();cb(dx)}});
   el.addEventListener("pointercancel",()=>{x0=null})}
@@ -474,8 +475,8 @@ $("#file").onchange=async()=>{
       const {error}=await sb.from("photos").upsert({slot,url,updated_at:new Date().toISOString()});
       if(error)throw error;
       PHOTOS[slot]=url;if(old)sb.storage.from(BUCKET).remove([old]);
-      const mm=slot.match(/^month-(\d+)-(\d)$/);if(mm)CUR[+mm[1]]=slotsFor(+mm[1]).indexOf(slot);
-      if(document.querySelector('img[data-slot="'+slot+'"]'))swap(slot,url);else build();
+      const mm=slot.match(/^month-(\d+)(?:-(\d))?$/);if(mm)CUR[+mm[1]]=Math.max(0,slotsFor(+mm[1]).indexOf(slot));
+      const mi=slot.match(/^month-(\d+)/);const hadSlide=document.querySelector('img[data-slot="'+slot+'"]');if(hadSlide&&!mi)swap(slot,url);else build();
       cache();
     }
     toast("Done ✓");
@@ -494,7 +495,7 @@ document.addEventListener("click",e=>{
   if(a==="card")pick("card",1400);
   else if(a==="song")pick("song");
   else if(a==="mphoto"){const sl=slotsFor(+i)[CUR[+i]||0];if(sl.endsWith("-v"))pick("vid:"+sl);else pick(sl,1000)}
-  else if(a==="madd"){let k=1;while(k<=5&&PHOTOS[`month-${i}-${k}`])k++;if(k>5)toast("Max 6 photos per month");else pick(`month-${i}-${k}`,1000)}
+  else if(a==="madd"){const free=PSUF.map(k=>`month-${i}${k}`).find(x=>!PHOTOS[x]);if(!free)toast("Max 6 photos per month");else pick(free,1000)}
   else if(a==="mvid")pick(`vid:month-${i}-v`)
   else if(a==="stitle"){const v=prompt("Song name:",SET.song_title||"Christmas");if(v&&v.trim()){saveSet("song_title",v.trim().slice(0,40));$("#stitle").textContent=v.trim().slice(0,40)}}
   else if(a==="rdel")delReply(b.dataset.id);
