@@ -319,7 +319,7 @@ function setupSlides(d,i){
   const L=d.querySelector(".lace"),sl=d.querySelector(".sl"),tk=d.querySelector(".tk"),dots=d.querySelector(".dots"),slots=slotsFor(i);
   slots.forEach((slot,k)=>{const s=document.createElement("div");s.className="s";
     if(slot.endsWith("-v")){const v=document.createElement("video");v.src=PHOTOS[slot];v.controls=true;v.playsInline=true;v.preload="metadata";s.appendChild(v)}
-    else{s.appendChild(img(slot,MONTHS[i],i,slot==="month-"+i?`${MONTHS[i].toLowerCase()}.jpg`:null,MONTHS[i]+" memory",k>0));s.onclick=()=>{if(Date.now()-(sl._sw||0)<400)return;openLB(slot)}}
+    else{s.appendChild(img(slot,MONTHS[i],i,null,MONTHS[i]+" memory",k>0));s.onclick=()=>{if(Date.now()-(sl._sw||0)<400)return;openLB(slot)}}
     tk.appendChild(s);dots.appendChild(document.createElement("i"))});
   CUR[i]=Math.min(CUR[i]||0,slots.length-1);
   const go=n=>{CUR[i]=(n+slots.length)%slots.length;tk.style.transform=`translateX(${-100*CUR[i]}%)`;[...dots.children].forEach((x,k)=>x.classList.toggle("on",k===CUR[i]));tk.querySelectorAll("video").forEach(v=>v.pause())};
@@ -351,7 +351,7 @@ const pos=[[42.81,23.37,4.3],[57.05,23.83,-3.4],[36.51,37.21,4.5],[49.96,38.65,0
 function build(){
   $("#tree").querySelectorAll(".pol").forEach(e=>e.remove());
   pos.forEach((p,i)=>{const b=document.createElement("button");b.className="pol";b.style.cssText=`left:${p[0]}%;top:${p[1]}%;--r:${p[2]}deg`;b.setAttribute("aria-label",MONTHS[i]);
-    b.appendChild(img("tree-"+i,MONTHS[i],i,`tree-${i+1}.jpg`,MONTHS[i],true));
+    b.appendChild(img("tree-"+i,MONTHS[i],i,null,MONTHS[i],true));
     b.onclick=()=>{if(admin)openSheet(i);else document.getElementById("m"+i).scrollIntoView({behavior:"smooth",block:"center"})};
     $("#tree").appendChild(b)});
   const tl=$("#tl");tl.innerHTML="";
@@ -364,7 +364,7 @@ function build(){
     tl.appendChild(d)});
   $("#cardimg").src=SET.card_url||"card.jpg";
   if(SET.closing_text)$("#closing").textContent=SET.closing_text;
-  const au=$("#au");au.src=SET.song_url||"song.mp3";$("#stitle").textContent=SET.song_title||"Christmas";
+  const au=$("#au");if(SET.song_url)au.src=SET.song_url;$("#stitle").textContent=SET.song_title||"Christmas";
   document.querySelectorAll("[data-set]").forEach(e=>{const v=SET[e.dataset.set];if(v)e.textContent=v;e.contentEditable=admin?"true":"false"});
   $("#introH").textContent=admin?"Tap a photo to change or remove it ✏️":"Tap any photo on the tree ✨";if(!sb)$("#reply").style.display="none";
   $("#closing").contentEditable=admin?"true":"false";
@@ -389,7 +389,7 @@ au.volume=vol.value/100;vol.addEventListener("input",()=>{au.volume=vol.value/10
 au.addEventListener("play",()=>sync(true));au.addEventListener("pause",()=>sync(false));
 au.addEventListener("error",async()=>{const src=au.getAttribute("src");if(!src||src==="song.mp3"||au.dataset.fb===src)return;au.dataset.fb=src;
   try{const b=await(await fetch(src)).blob();au.src=URL.createObjectURL(new Blob([b],{type:"audio/mpeg"}));au.load();if(au.dataset.want==="1")au.play().catch(()=>{})}catch(e){}});
-disc.onclick=()=>{if(au.paused){au.dataset.want="1";au.preload="auto";au.play().catch(()=>{setTimeout(()=>{if(au.paused)toast("Song didn't load — try again 🎵")},1800)})}else{au.dataset.want="0";au.pause()}};
+disc.onclick=()=>{if(!au.getAttribute("src")){toast("No song yet 🎵");return}if(au.paused){au.dataset.want="1";au.preload="auto";au.play().catch(()=>{setTimeout(()=>{if(au.paused)toast("Song didn't load — try again 🎵")},1800)})}else{au.dataset.want="0";au.pause()}};
 
 // ---------- admin: upload helpers ----------
 function needSb(){if(!sb){toast("Supabase not configured — fill config.js");return true}return false}
@@ -563,7 +563,7 @@ $("#f").onsubmit=ev=>{ev.preventDefault();const inp=$("#pw");
 if(norm(inp.value)!==norm(getPW())){inp.classList.remove("bad");void inp.offsetWidth;inp.classList.add("bad");inp.value="";return}
 au.preload="auto";const bw=$("#bw");bw.classList.add("shake");inp.blur();
 setTimeout(()=>{bw.classList.remove("shake");bw.classList.add("open");burst()},760);
-setTimeout(()=>{$("#lock").classList.add("gone");$("#main").classList.add("show");watch();scrollTo(0,0);snowAuto();au.play().catch(()=>{})},2500);
+setTimeout(()=>{$("#lock").classList.add("gone");$("#main").classList.add("show");watch();scrollTo(0,0);snowAuto();if(au.getAttribute("src"))au.play().catch(()=>{})},2500);
 setTimeout(()=>$("#lock").remove(),3500)};
 
 // ---------- start ----------
