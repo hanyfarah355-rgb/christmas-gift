@@ -28,7 +28,7 @@ background:#5C0A14}
 .script{font-family:'Dancing Script',cursive;color:var(--ivory);font-weight:600;text-shadow:0 2px 8px rgba(0,0,0,.45)}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .fx{position:absolute;color:var(--gold);animation:tw var(--d,4s) ease-in-out infinite;opacity:.35}
-@keyframes tw{50%{opacity:.9;transform:scale(1.25)}}
+@keyframes tw{50%{opacity:.9}}
 #lock{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;transition:opacity 1s,transform 1s;background:var(--bgimg);will-change:opacity,transform}
 #lock.gone{opacity:0;transform:scale(1.2);pointer-events:none}
 .stage{position:relative;height:100dvh;aspect-ratio:756/1289;max-width:100vw;max-height:calc(100vw*1289/756)}
@@ -189,8 +189,11 @@ body.admin #editfab{width:auto;height:auto;padding:8px 16px;font-size:15px;opaci
 /* smoother reveal for months */
 .m.rv{transform:translateY(42px) scale(.97)}
 .m.rv.in{transform:none}
-#editfab,#snowbtn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#editfab.drag,#snowbtn.drag{transform:scale(1.14);opacity:1!important;transition:none;box-shadow:0 8px 20px rgba(0,0,0,.55);z-index:170}
+/* keep fixed layers pinned on their own GPU layers so they never drift while scrolling / audio plays */
+#fx,#snow{will-change:transform;transform:translateZ(0)}
+#editfab,#snowbtn{transform:translateZ(0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.disc{will-change:transform;backface-visibility:hidden}
+@media (pointer:coarse){.fx{animation:none!important;opacity:.5}}
 </style>
 </head>
 <body>
@@ -283,7 +286,7 @@ const BUCKET="gift";
 const CFG=window.GIFT_CONFIG||{};
 const sb=(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&window.supabase)?supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null;
 let admin=false, PHOTOS={}, SET={};
-const CUR={},seen={},MOV=[];
+const CUR={},seen={};
 const BOW='<svg viewBox="0 0 160 90"><path d="M10 55Q40 33 78 50Q40 68 10 55Z" fill="#1E4620"/><path d="M150 55Q120 33 82 50Q120 68 150 55Z" fill="#1E4620"/><circle cx="34" cy="54" r="4" fill="#c0202e"/><circle cx="126" cy="54" r="4" fill="#c0202e"/><path d="M80 44C52 -4 6 6 12 38C16 60 58 56 80 44Z" fill="#780C18"/><path d="M80 44C108 -4 154 6 148 38C144 60 102 56 80 44Z" fill="#780C18"/><path d="M76 50L50 86L72 76L80 88L88 76L110 86L84 50Z" fill="#8d0f1c"/><rect x="68" y="32" width="24" height="26" rx="9" fill="#9b1224"/></svg>';
 const TREE='<svg width="22" height="28" viewBox="0 0 22 28"><path d="M11 1L18 11H14L20 20H12V27H10V20H2L8 11H4Z" fill="#2d6a31"/><circle cx="11" cy="3" r="1.6" fill="#f1d27a"/></svg>';
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -380,7 +383,7 @@ const watch=()=>document.querySelectorAll(".rv:not(.in)").forEach(e=>io.observe(
 const au=$("#au"),disc=$("#disc");
 const sync=p=>{disc.classList.toggle("spin",p);$("#ic").textContent=p?"❚❚":"▶"};
 const seek=$("#seek"),vol=$("#vol");let seeking=false;
-au.addEventListener("timeupdate",()=>{$("#tc").textContent=fmt(au.currentTime);if(!seeking&&au.duration)seek.value=au.currentTime/au.duration*1000});
+let lastSec=-1;au.addEventListener("timeupdate",()=>{const sec=Math.floor(au.currentTime);if(sec!==lastSec){lastSec=sec;$("#tc").textContent=fmt(au.currentTime)}if(!seeking&&au.duration)seek.value=au.currentTime/au.duration*1000});
 au.addEventListener("loadedmetadata",()=>{$("#td").textContent=fmt(au.duration)});
 au.addEventListener("durationchange",()=>{$("#td").textContent=fmt(au.duration)});
 seek.addEventListener("input",()=>{seeking=true;if(au.duration)$("#tc").textContent=fmt(seek.value/1000*au.duration)});
@@ -504,9 +507,9 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest&&e.
 $("#closing").addEventListener("blur",()=>{if(admin){const t=$("#closing").textContent.trim();if(t&&t!==SET.closing_text)saveSet("closing_text",t)}});
 
 // ---------- admin login ----------
-function toggleEdit(on){if(needSb())return;admin=on;document.body.classList.toggle("admin",on);$("#editfab").textContent=on?"✓ Done":"✏️";setTimeout(reclampAll,0);build();if(on){toast("Edit mode on ✏️");loadReplies()}}
+function toggleEdit(on){if(needSb())return;admin=on;document.body.classList.toggle("admin",on);$("#editfab").textContent=on?"✓ Done":"✏️";build();if(on){toast("Edit mode on ✏️");loadReplies()}}
 $("#editfab").onclick=()=>toggleEdit(!admin);
-function setAdmin(){admin=true;document.body.classList.add("admin");$("#editfab").textContent="✓ Done";setTimeout(reclampAll,0);build();
+function setAdmin(){admin=true;document.body.classList.add("admin");$("#editfab").textContent="✓ Done";build();
   $("#lock").remove();$("#main").classList.add("show");watch();snowAuto();loadReplies()}
 function initAuth(){
   if(!sb||location.hash!=="#edit")return;
@@ -540,35 +543,17 @@ async function delReply(id){if(!confirm("Delete this reply?"))return;const {erro
 const cv=$("#snow"),cx=cv.getContext("2d"),SN={on:false,raf:0,fl:[],last:0,r:1};
 const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
 function snowSize(){SN.r=Math.min(devicePixelRatio||1,2);cv.width=Math.round(innerWidth*SN.r);cv.height=Math.round(innerHeight*SN.r)}
-function snowTick(t){if(!SN.on)return;SN.raf=requestAnimationFrame(snowTick);const dt=Math.min(50,t-SN.last||16)/16.7;SN.last=t;
+let scrolling=false,scT;addEventListener("scroll",()=>{scrolling=true;clearTimeout(scT);scT=setTimeout(()=>{scrolling=false},160)},{passive:true});
+function snowTick(t){if(!SN.on)return;SN.raf=requestAnimationFrame(snowTick);if(scrolling||t-SN.last<30)return;const dt=Math.min(60,t-SN.last||16)/16.7;SN.last=t;
   const w=cv.width,h=cv.height,r=SN.r;cx.clearRect(0,0,w,h);cx.fillStyle="rgba(255,255,255,.85)";cx.beginPath();
   for(const f of SN.fl){f.y+=(.45+f.r*.28)*r*dt;if(f.y>h+10){f.y=-10;f.x=Math.random()*w}const x=f.x+Math.sin(t/1400+f.d)*18*r*f.s,rad=f.r*r;cx.moveTo(x+rad,f.y);cx.arc(x,f.y,rad,0,6.2832)}
   cx.fill()}
 function setSnow(on){SN.on=on;$("#snowbtn").classList.toggle("off",!on);try{localStorage.setItem("gift_snow",on?"1":"0")}catch(e){}
   cancelAnimationFrame(SN.raf);if(!on){cx.clearRect(0,0,cv.width,cv.height);return}
-  snowSize();const n=matchMedia("(pointer:coarse)").matches?30:55;SN.fl=Array.from({length:n},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:1+Math.random()*2.4,d:Math.random()*6.28,s:.3+Math.random()*.7}));SN.last=0;SN.raf=requestAnimationFrame(snowTick)}
-function snowAuto(){setTimeout(reclampAll,60);let p=null;try{p=localStorage.getItem("gift_snow")}catch(e){}setSnow(p===null?!reduced:p==="1")}
+  snowSize();const n=matchMedia("(pointer:coarse)").matches?22:50;SN.fl=Array.from({length:n},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:1+Math.random()*2.4,d:Math.random()*6.28,s:.3+Math.random()*.7}));SN.last=0;SN.raf=requestAnimationFrame(snowTick)}
+function snowAuto(){let p=null;try{p=localStorage.getItem("gift_snow")}catch(e){}setSnow(p===null?!reduced:p==="1")}
 $("#snowbtn").onclick=()=>setSnow(!SN.on);
 addEventListener("resize",()=>{if(SN.on)snowSize()});
-
-// ---------- movable floating buttons ----------
-function movable(el,key){
-  let st=null;
-  const place=(x,y)=>{const r=el.getBoundingClientRect();x=Math.min(Math.max(4,x),innerWidth-r.width-4);y=Math.min(Math.max(4,y),innerHeight-r.height-4);
-    el.style.left=x+"px";el.style.top=y+"px";el.style.right="auto";el.style.bottom="auto"};
-  try{const p=JSON.parse(localStorage.getItem(key)||"null");if(p){el.style.left=(p[0]*100)+"vw";el.style.top=(p[1]*100)+"vh";el.style.right="auto";el.style.bottom="auto"}}catch(e){}
-  el.addEventListener("pointerdown",e=>{const r=el.getBoundingClientRect();st={id:e.pointerId,sx:e.clientX,sy:e.clientY,ox:r.left,oy:r.top,moved:false};try{el.setPointerCapture(e.pointerId)}catch(_){}});
-  el.addEventListener("pointermove",e=>{if(!st||e.pointerId!==st.id)return;const dx=e.clientX-st.sx,dy=e.clientY-st.sy;
-    if(!st.moved&&Math.hypot(dx,dy)<8)return;st.moved=true;el.classList.add("drag");place(st.ox+dx,st.oy+dy);e.preventDefault()});
-  const end=()=>{if(!st)return;const m=st.moved;st=null;el.classList.remove("drag");
-    if(m){el._dragAt=Date.now();const r=el.getBoundingClientRect();try{localStorage.setItem(key,JSON.stringify([r.left/innerWidth,r.top/innerHeight]))}catch(_){}}};
-  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
-  el.addEventListener("click",e=>{if(Date.now()-(el._dragAt||0)<350){e.stopImmediatePropagation();e.preventDefault()}},true);
-  MOV.push(()=>{if(el.style.left){const r=el.getBoundingClientRect();if(r.width)place(r.left,r.top)}});
-}
-function reclampAll(){MOV.forEach(f=>f())}
-movable($("#editfab"),"gift_pos_edit");movable($("#snowbtn"),"gift_pos_snow");
-addEventListener("resize",reclampAll);
 
 // ---------- unlock ----------
 const EM=["🔔","⭐","🍬","💂","🎄","🎅","🔮","✨","🎀","🍒"];
