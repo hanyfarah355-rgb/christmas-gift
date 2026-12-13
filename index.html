@@ -170,6 +170,25 @@ body.admin #rl{display:block}
 .ri b{font-family:'Playfair Display',serif;font-size:15px}.ri small{opacity:.6;margin-left:8px}
 .ri p{margin-top:4px;white-space:pre-wrap;word-break:break-word}
 .ri button{position:absolute;top:8px;right:8px;border:0;background:transparent;color:#f2b0b0;font-size:16px;cursor:pointer}
+/* edit button: small + faint until used */
+#editfab{padding:0;width:36px;height:36px;font-size:15px;line-height:1;display:none;align-items:center;justify-content:center;opacity:.3;background:rgba(60,8,14,.55);border-color:rgba(233,210,154,.55);color:#f7eedb;box-shadow:none;transition:opacity .3s}
+main.show~#editfab{display:flex}
+#editfab:hover,#editfab:focus-visible{opacity:.9}
+body.admin #editfab{width:auto;height:auto;padding:8px 16px;font-size:15px;opacity:1;background:linear-gradient(#ecd49a,#d4b475);border-color:#e9d29a;color:#3B0D11;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+/* intro + ending + editable text */
+.intro{text-align:center;margin:0 auto 24px;padding:0 6px}
+.intro h1{font-size:clamp(34px,9.6vw,46px);line-height:1.1;font-weight:600}
+.intro p{margin-top:8px;color:var(--ivory);opacity:.85;font:italic 500 clamp(17px,4.6vw,20px)/1.3 'Cormorant Garamond',serif}
+[contenteditable=true]{outline:1px dashed var(--gold);outline-offset:4px;cursor:text}
+.end{text-align:center;padding:6px 0 10px;position:relative}
+.end::before{content:"✦  ✦  ✦";display:block;color:var(--gold);font-size:13px;letter-spacing:.5em;margin-bottom:16px;opacity:.9}
+.end .rb{display:block;width:92px;margin:0 auto 8px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.end .rb svg{width:100%;height:auto;display:block}
+.end p{font-size:clamp(34px,9.4vw,46px);line-height:1.15}
+.end small{display:block;margin-top:10px;color:var(--ivory);opacity:.85;font:italic 500 20px 'Cormorant Garamond',serif}
+/* smoother reveal for months */
+.m.rv{transform:translateY(42px) scale(.97)}
+.m.rv.in{transform:none}
 </style>
 </head>
 <body>
@@ -186,7 +205,10 @@ body.admin #rl{display:block}
 </div>
 
 <main id="main">
-  <section><div class="tree" id="tree">
+  <section><header class="intro rv">
+    <h1 class="script" data-set="intro_title">Our year, one memory at a time</h1>
+    <p id="introH">Tap any photo on the tree ✨</p>
+  </header><div class="tree" id="tree">
     <svg class="t fb" viewBox="0 0 300 420" preserveAspectRatio="none">
       <defs><radialGradient id="g" cx="50%" cy="60%"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
       <rect width="300" height="420" fill="url(#g)"/>
@@ -223,12 +245,14 @@ body.admin #rl{display:block}
     <button class="gold" id="rs">Send</button>
     <p id="rt"></p>
   </div><div id="rl"></div></section>
+
+  <footer class="end rv"><span class="rb" data-bow></span><p class="script" data-set="end_title">Merry Christmas &amp; Happy New Year</p><small data-set="end_sub">With all my love ❤</small></footer>
 </main>
 <canvas id="snow"></canvas>
 <button id="snowbtn" aria-label="Toggle snow">❄</button>
 <div id="lb"><button id="lbx" aria-label="Close">✕</button><button class="lbn" id="lbp" aria-label="Previous">‹</button><button class="lbn" id="lbf" aria-label="Next">›</button><div id="lbst"></div><div id="lbi"><div id="lbt"></div><div id="lbc"></div><div id="lbn"></div></div></div>
 
-<button id="editfab">✏️ Edit</button>
+<button id="editfab" aria-label="Edit mode" title="Edit">✏️</button>
 <div class="bar" id="bar">
   <button data-act="pw">🔑 Password</button>
   <button data-act="logout">✓ Done editing</button>
@@ -257,7 +281,7 @@ const BUCKET="gift";
 const CFG=window.GIFT_CONFIG||{};
 const sb=(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&window.supabase)?supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null;
 let admin=false, PHOTOS={}, SET={};
-const CUR={};
+const CUR={},seen={};
 const BOW='<svg viewBox="0 0 160 90"><path d="M10 55Q40 33 78 50Q40 68 10 55Z" fill="#1E4620"/><path d="M150 55Q120 33 82 50Q120 68 150 55Z" fill="#1E4620"/><circle cx="34" cy="54" r="4" fill="#c0202e"/><circle cx="126" cy="54" r="4" fill="#c0202e"/><path d="M80 44C52 -4 6 6 12 38C16 60 58 56 80 44Z" fill="#780C18"/><path d="M80 44C108 -4 154 6 148 38C144 60 102 56 80 44Z" fill="#780C18"/><path d="M76 50L50 86L72 76L80 88L88 76L110 86L84 50Z" fill="#8d0f1c"/><rect x="68" y="32" width="24" height="26" rx="9" fill="#9b1224"/></svg>';
 const TREE='<svg width="22" height="28" viewBox="0 0 22 28"><path d="M11 1L18 11H14L20 20H12V27H10V20H2L8 11H4Z" fill="#2d6a31"/><circle cx="11" cy="3" r="1.6" fill="#f1d27a"/></svg>';
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -331,7 +355,7 @@ function build(){
     b.onclick=()=>{if(admin)openSheet(i);else document.getElementById("m"+i).scrollIntoView({behavior:"smooth",block:"center"})};
     $("#tree").appendChild(b)});
   const tl=$("#tl");tl.innerHTML="";
-  MONTHS.forEach((m,i)=>{const d=document.createElement("div");d.className="m rv in";d.id="m"+i;
+  MONTHS.forEach((m,i)=>{const d=document.createElement("div");d.className="m rv"+(seen[i]?" in":"");d.id="m"+i;
     d.innerHTML=`<h3 class="script">${m}</h3><div class="lace"><div class="sl"><div class="tk"></div></div><button class="nv pv" aria-label="Previous">‹</button><button class="nv nx" aria-label="Next">›</button></div><div class="dots"></div><div class="cap"></div><div class="mph"><button class="eb" data-act="mphoto" data-i="${i}">📷 Change</button><button class="eb" data-act="madd" data-i="${i}">＋ Photo</button><button class="eb" data-act="mvid" data-i="${i}">🎬 Video</button><button class="eb del" data-act="mdel" data-i="${i}">✕ Remove</button></div>`;
     const L=d.querySelector(".lace");const fr=new Image();fr.className="lf";fr.alt="";fr.onload=()=>L.classList.add("img");fr.onerror=()=>fr.remove();fr.src="lace-frame.png";L.appendChild(fr);
     setupSlides(d,i);
@@ -340,12 +364,14 @@ function build(){
     tl.appendChild(d)});
   $("#cardimg").src=SET.card_url||"card.jpg";
   if(SET.closing_text)$("#closing").textContent=SET.closing_text;
-  const au=$("#au");au.src=SET.song_url||"song.mp3";$("#stitle").textContent=SET.song_title||"Christmas";if(!sb)$("#reply").style.display="none";
+  const au=$("#au");au.src=SET.song_url||"song.mp3";$("#stitle").textContent=SET.song_title||"Christmas";
+  document.querySelectorAll("[data-set]").forEach(e=>{const v=SET[e.dataset.set];if(v)e.textContent=v;e.contentEditable=admin?"true":"false"});
+  $("#introH").textContent=admin?"Tap a photo to change or remove it ✏️":"Tap any photo on the tree ✨";if(!sb)$("#reply").style.display="none";
   $("#closing").contentEditable=admin?"true":"false";
   document.querySelectorAll("[data-bow]").forEach(e=>e.innerHTML=BOW);
   watch();
 }
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.15});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");const m=/^m(\d+)$/.exec(e.target.id);if(m)seen[+m[1]]=1;io.unobserve(e.target)}}),{threshold:.12,rootMargin:"0px 0px -6% 0px"});
 const watch=()=>document.querySelectorAll(".rv:not(.in)").forEach(e=>io.observe(e));
 
 // ---------- song ----------
@@ -471,10 +497,12 @@ document.addEventListener("click",e=>{
   else if(a==="pw"){const v=prompt("New password for the gift:",getPW());if(v&&v.trim())saveSet("password",v.trim())}
   else if(a==="logout")toggleEdit(false)
 });
+document.addEventListener("focusout",e=>{const t=e.target.closest&&e.target.closest("[data-set]");if(!t||!admin)return;const v=t.textContent.trim();if(v&&v!==(SET[t.dataset.set]||""))saveSet(t.dataset.set,v)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest&&e.target.closest("[data-set]")){e.preventDefault();e.target.blur()}});
 $("#closing").addEventListener("blur",()=>{if(admin){const t=$("#closing").textContent.trim();if(t&&t!==SET.closing_text)saveSet("closing_text",t)}});
 
 // ---------- admin login ----------
-function toggleEdit(on){if(needSb())return;admin=on;document.body.classList.toggle("admin",on);$("#editfab").textContent=on?"✓ Done":"✏️ Edit";build();if(on){toast("Edit mode on ✏️");loadReplies()}}
+function toggleEdit(on){if(needSb())return;admin=on;document.body.classList.toggle("admin",on);$("#editfab").textContent=on?"✓ Done":"✏️";build();if(on){toast("Edit mode on ✏️");loadReplies()}}
 $("#editfab").onclick=()=>toggleEdit(!admin);
 function setAdmin(){admin=true;document.body.classList.add("admin");$("#editfab").textContent="✓ Done";build();
   $("#lock").remove();$("#main").classList.add("show");watch();snowAuto();loadReplies()}
